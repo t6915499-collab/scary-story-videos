@@ -52,7 +52,7 @@ for n,l,e,o,g in E.SFX:
 q=tm(2.2);ir=r.standard_normal(len(q))*np.exp(-q*2.6);ir=sosfilt(butter(1,3500,fs=R,output='sos'),ir);ir/=np.sqrt((ir**2).sum());wet=fftconvolve(wet,ir)[:N]*.7
 # bed: drone, wind, crickets, plucked harp
 m=sum(np.sin(2*np.pi*49*f*tt+np.sin(tt*.4*i))*(.6+.4*np.sin(tt*.23*i)) for i,f in enumerate((1,1.06,1.5,2.01),1))*.022
-amb=sosfilt(butter(2,[160,520],'band',fs=R,output='sos'),r.standard_normal(N))*(.5+.5*np.sin(tt*.6))*.045+np.sin(2*np.pi*4200*tt)*np.clip(np.sin(2*np.pi*31*tt),0,1)*(np.sin(2*np.pi*.9*tt)>.2)*.0045
+amb=sosfilt(butter(2,[160,520],'band',fs=R,output='sos'),r.standard_normal(N))*(.5+.5*np.sin(tt*.6))*.045+np.sin(2*np.pi*4200*tt)*np.clip(np.sin(2*np.pi*31*tt),0,1)*(np.sin(2*np.pi*.9*tt)>.2)*.0045*getattr(E,'CRICKETS',1)
 gate=np.ones(N)
 for a,b in E.SILENT:gate[int((A[a]['a']-.2)*R):int((A[b]['a'])*R)]=0
 w=int(.15*R);gate=np.convolve(np.pad(gate,w,'edge'),np.ones(w)/w,'same')[w:-w]
