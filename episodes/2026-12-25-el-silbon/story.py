@@ -1,0 +1,41 @@
+"""El Silbon. LINES: id, caption text, pause after (s), speed, optional spelling for the voice. SFX: sound, line id, 'a' start / 'b' end, offset, gain."""
+VOICE='am_michael';PITCH=.95;INTRO=2.9
+LINES=[
+('close',"If his whistle sounds close, you're safe. He's far away.",.35,1.0),
+('far',"But if it sounds far away, he's right behind you.",.7,.95),
+('name',"On the plains of Venezuela, they call him El Silbón. The Whistler.",.3,1.0,"On the plains of Venezuela, they call him El Seelbone. The Whistler."),
+('tall',"He's as tall as the trees, and he carries a sack of bones.",.35,1.0),
+('three',"Only three things scare him. A whip, hot chili, and a barking dog.",.55,1.0),
+('son',"They say he was once a spoiled son, who killed his own father in a rage.",.35,1.0),
+('drive',"His grandfather drove him out, with a whip, with chili, and with a dog.",.35,1.02),
+('curse',"Then he cursed him, to carry his father's bones forever.",.5,.97),
+('count',"Now he sits outside a house at night, and counts them, one by one.",.3,1.0),
+('wake',"If nobody inside hears him, somebody never wakes up.",.8,.95),
+('ranch',"Last summer, I looked after my uncle's ranch. Just me, and his old dog, Canelo.",.4,1.02,"Last summer, I looked after my uncle's ranch. Just me, and his old dog, Kah-nelloh."),
+('mid',"At midnight, I heard it. Seven notes, so loud the windows shook.",1.5,1.0),
+('loud',"Loud means far. So I stayed calm.",.9,1.0),
+('quiet',"Then it got quieter. And quieter.",1.0,.93),
+('drop',"Until all I could hear was something dropping on the porch.",.6,1.0),
+('one',"One.",.65,.9),('two',"Two.",.65,.9),('thr',"Three.",.7,.9),
+('counting',"He was counting.",.6,.92),
+('grab',"I grabbed the chili and the whip, and I opened the door.",.8,1.05),
+('chili',"The chili made him step back.",.45,1.03),
+('whip',"The whip made him drop his sack.",.45,1.03),
+('bark',"Then Canelo barked. He grabbed his sack, and ran.",.5,1.0,"Then Kah-nelloh barked. He grabbed his sack, and ran."),
+('safe',"His whistle got louder and louder. I was safe.",.8,1.0),
+('morning',"In the morning, one bone was still on the porch. I put it on my table.",.55,1.0),
+('silent',"The next night, there was no whistle. No sound at all.",.6,.96),
+('gone',"I thought he was gone.",.8,.96),
+('remember',"Then I remembered. The quieter the whistle, the closer he is.",.7,.93),
+('always',"And he always counts his bones.",.9,.92),
+('inside',"He was already inside.",3.6,.86)]
+SFX=[('whistle','close','a',-2.75,.75),('whistle','close','a',.5,.42),('whistle_far','far','a',.9,.5),('sting','far','b',-1.3,.9),('thud','far','b',-.55,1.),
+('thud','name','a',-.2,.9),('tick','three','a',1.75,.7),('tick','three','a',2.35,.7),('tick','three','a',3.2,.7),
+('thud','son','b',-.7,.8),('crack','drive','a',1.95,.6),('bark','drive','b',-.35,.45),('bones','curse','b',-1.2,.6),('bones','count','b',-.8,.5),('sting','wake','a',.6,.6),
+('whistle','mid','a',.75,.95),('rattle','mid','b',-.5,.6),('whistle','loud','a',-.1,.7),('whistle','quiet','a',-.3,.33),('whistle_far','quiet','b',-.75,.42),
+('bone','drop','b',-.9,.7),('bone','one','a',-.12,1.),('bone','two','a',-.12,1.),('bone','thr','a',-.12,1.),('heart','drop','a',0,.55),('sting','counting','a',-.1,.6),
+('creak','grab','b',-.35,.9),('thud','grab','b',.25,1.),('puff','chili','a',.25,1.),('growl','chili','b',-.2,.6),('crack','whip','a',.2,1.),('bones','whip','b',-.25,1.),
+('bark','bark','a',.05,1.),('bark','bark','a',.7,1.1),('bones','bark','a',1.5,.7),('steps','bark','b',-.6,.8),
+('whistle_far','safe','a',-.35,.55),('whistle','safe','a',1.1,.75),('bone','morning','b',-.1,.6),('heart','remember','a',.4,.6),('sting','always','b',-.4,.7),('bone','inside','a',-.45,.8),('thud','inside','b',-.25,1.),('bones','inside','b',.55,.5),('sting','inside','b',.5,.9),('thud','inside','b',2.0,1.)]
+MUSIC=[('name','wake'),('morning','morning')]      # harp plays from the first to the second line
+SILENT=[('silent','remember')]                      # wind and crickets stop here
