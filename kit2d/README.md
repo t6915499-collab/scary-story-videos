@@ -1,6 +1,6 @@
 # kit2d: animated monster stories
-One folder per episode: `episodes/DATE-name/` with `story.py` (narration, sound cues) and `film.js` (monster, places, one shot per line).
-`episodes/2026-12-25-el-silbon/` is the quality bar and the worked example. Read both files before making a new one.
+One folder per episode: `episodes/DATE-SLOT-name/` with `story.py` (narration, sound cues) and `film.js` (monster, places, one shot per line).
+`episodes/2026-12-25-noon-el-silbon/` is the quality bar and the worked example. Read both files before making a new one.
 
 1. `bash kit/make.sh setup` (voice model)
 2. `python3 kit2d/sound.py EPISODE_DIR` writes build/mix2d.wav and build/t2d.json with the timings (about 3 minutes)
