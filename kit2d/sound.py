@@ -1,14 +1,22 @@
 """sound.py EPISODE_DIR -> build/mix2d.wav, build/t2d.json"""
-import sys,json,importlib.util,numpy as np,soundfile as sf
+import sys,re,json,importlib.util,numpy as np,soundfile as sf
 from scipy.signal import resample_poly,butter,sosfilt,fftconvolve
 from kokoro_onnx import Kokoro
 s=importlib.util.spec_from_file_location('st',sys.argv[1].rstrip('/')+'/story.py');E=importlib.util.module_from_spec(s);s.loader.exec_module(E)
 R=48000;k=Kokoro('build/k.onnx','build/voices.bin');t=E.INTRO;T=[];P=[];pt=E.PITCH
+def speak(say,sp,o={}):                                # o: voice, pitch, rough (monster voice), gap (seconds between sentences) -> audio, sentence starts
+    pt=o.get('pitch',E.PITCH);out=[];w=[];n=0
+    for x in (re.findall(r'[^.?!]+[.?!]',say) if 'gap' in o else [say]):
+        a,sr=k.create(x.strip(),voice=o.get('voice',E.VOICE),speed=sp*1.08/pt,lang='en-us');j=np.where(abs(a)>.01)[0];a=a[max(0,j[0]-200):j[-1]+1500]
+        a=resample_poly(a,200,int(round(100*pt)))
+        if o.get('rough'):
+            q=np.arange(len(a))/R;a=np.tanh(a*(.86+.14*np.sin(2*np.pi*31*q))*2)*.4        # light: heavier settings made words unintelligible
+        if out:g=np.zeros(int(o['gap']*R));out.append(g);n+=len(g)
+        w.append(round(n/R,3));out.append(a);n+=len(a)
+    a=np.concatenate(out);return a/np.sqrt(np.mean(a[abs(a)>.02]**2))*.15,w
 for q in E.LINES:
-    i,x,p,sp=q[:4];say=q[4] if len(q)>4 else x
-    a,sr=k.create(say,voice=E.VOICE,speed=sp*1.08/pt,lang='en-us');j=np.where(abs(a)>.01)[0];a=a[max(0,j[0]-200):j[-1]+1500]
-    a=resample_poly(a,200,int(round(100*pt)));a=a/np.sqrt(np.mean(a[abs(a)>.02]**2))*.15;d=len(a)/R
-    T.append(dict(id=i,text=x,a=round(t,3),b=round(t+d,3)));P.append((t,a));t+=d+p
+    i,x,p,sp=q[:4];o=q[5] if len(q)>5 else {};a,w=speak((q[4] if len(q)>4 else None) or x,sp,o);d=len(a)/R
+    T.append(dict(id=i,text=x,a=round(t,3),b=round(t+d,3),**({'w':w} if len(w)>1 else {})));P.append((t,a));t+=d+p
 D=t;N=int(D*R);tt=np.arange(N)/R;r=np.random.default_rng(5);y=np.zeros(N);fx=np.zeros(N);wet=np.zeros(N);A={q['id']:q for q in T}
 for at,a in P:i=int(at*R);y[i:i+len(a)]+=a[:N-i]
 def band(lo,hi,n):return sosfilt(butter(2,[lo,hi],'band',fs=R,output='sos'),r.standard_normal(n))
@@ -47,8 +55,9 @@ def steps():
     return o
 F=dict(thud=thud,bone=bone,bones=lambda:many(bone,16,.55),whistle=whistle,whistle_far=lambda:sosfilt(butter(2,1500,fs=R,output='sos'),whistle()),bark=bark,growl=growl,crack=crack,puff=puff,creak=creak,sting=sting,heart=heart,tick=tick,rattle=rattle,steps=steps)
 for n,f in getattr(E,'SOUNDS',{}).items():F[n]=(lambda f=f:f(R,r))      # sounds made for one episode: f(sample_rate, rng) -> mono array
-for n,l,e,o,g in E.SFX:
-    x=F[n]()*g;i=max(0,int((A[l][e]+o)*R));x=x[:N-i];fx[i:i+len(x)]+=x*(.55 if 'whistle' in n else .9);wet[i:i+len(x)]+=x*(1. if 'far' in n else .45 if n in('whistle','bark','bones','bone','crack') else .12)
+for n,(x,o) in getattr(E,'SAYS',{}).items():F[n]=lambda x=x,o=o:speak(x,.85,o)[0]*1.5
+for n,l,e,o,g in E.SFX:                          # e: 'a' start, 'b' end, or a number: start of that sentence
+    x=F[n]()*g;i=max(0,int(((A[l]['a']+A[l].get('w',[0])[e] if isinstance(e,int) else A[l][e])+o)*R));x=x[:N-i];fx[i:i+len(x)]+=x*(.55 if 'whistle' in n else .9);wet[i:i+len(x)]+=x*(1. if 'far' in n else .45 if n in('whistle','bark','bones','bone','crack') else .12)
 q=tm(2.2);ir=r.standard_normal(len(q))*np.exp(-q*2.6);ir=sosfilt(butter(1,3500,fs=R,output='sos'),ir);ir/=np.sqrt((ir**2).sum());wet=fftconvolve(wet,ir)[:N]*.7
 # bed: drone, wind, crickets, plucked harp
 m=sum(np.sin(2*np.pi*49*f*tt+np.sin(tt*.4*i))*(.6+.4*np.sin(tt*.23*i)) for i,f in enumerate((1,1.06,1.5,2.01),1))*.022
