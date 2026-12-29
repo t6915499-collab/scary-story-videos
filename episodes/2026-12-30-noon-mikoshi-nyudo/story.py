@@ -38,6 +38,7 @@ def rustle(R,rng,d=2.4):      # wara wara: dry leaves in waves, with hollow knoc
     for _ in range(int(d*42)):j=int(rng.uniform(0,d-.05)*R);p=q_(R,.03);o[j:j+len(p)]+=bd(R,rng,3000,10000,len(p))*np.exp(-p*200)*rng.uniform(.2,.9)*e[j]
     for _ in range(int(d*2.2)):k=knock(R,rng)*rng.uniform(.3,.8);j=int(rng.uniform(.1,max(.2,d-.4))*R);k=k[:len(o)-j];o[j:j+len(k)]+=k
     return o
+def rustle1(R,rng):return rustle(R,rng,1.1)       # short one for the pauses, so that the words about it stay clear
 def grow(R,rng,d=1.9,a=44,b=150):   # a groan that climbs, like a rope being stretched
     q=q_(R,d);k=q/d;f=a*(b/a)**(k**1.3)*(1+.02*np.sin(2*np.pi*6*q));w=2*np.pi*np.cumsum(f)/R
     x=np.sign(np.sin(w))*(.55+.45*np.sin(2*np.pi*(9+16*k)*q))+.7*np.sin(w*2.01)+.5*np.sin(w*3.02);x=sosfilt(butter(2,[70,1500],'band',fs=R,output='sos'),x)
@@ -56,7 +57,7 @@ def shine(R,rng):             # mirror eyes catch the light
     q=q_(R,1.6);return sum(np.sin(2*np.pi*f*q*(1+.0006*i))*np.exp(-q*(2+i*.4)) for i,f in enumerate((1567,2093,2637,3322,4186)))*.055*np.minimum(1,q/.02)
 def flute(R,rng):             # breathy bamboo flute
     o=[]
-    for f,d in((293.7,.55),(349.2,.4),(329.6,1.3)):
+    for f,d in((293.7,.55),(349.2,.4),(440.,1.3)):
         q=q_(R,d);v=f*(1-.05*np.exp(-q*14))*(1+.012*np.sin(2*np.pi*4.6*q)*np.minimum(1,q*2));w=2*np.pi*np.cumsum(v)/R;o.append((np.sin(w)+.28*np.sin(2*w)+.1*np.sin(3*w)+bd(R,rng,f*.9,f*5,len(q))*.35)*np.minimum(1,q/.06)*np.minimum(1,(d-q)/.12))
     return np.concatenate(o)*.2
 def sandal(R,rng,n=5,g=.42):
@@ -72,26 +73,33 @@ def swish(R,rng):q=q_(R,.8);return bd(R,rng,250,1900,len(q))*np.sin(np.pi*q/.8)*
 def flick(R,rng):q=q_(R,.5);return bd(R,rng,200,3000,len(q))*np.exp(-q*9)*(.5+.5*np.sin(2*np.pi*17*q))*.8
 def wblock(R,rng):return knock(R,rng,760)*1.2
 def himlaugh(R,rng):return laugh(R,rng,150,4)*.8
-SOUNDS=dict(knock=knock,rustle=rustle,grow=grow,growbig=growbig,shrink=shrink,laugh=laugh,giggle=giggle,shine=shine,flute=flute,sandal=sandal,chitter=chitter,cloth=cloth,swish=swish,flick=flick,wblock=wblock,himlaugh=himlaugh)
-SFX=[('rustle','open','a',-3.2,.9),('growbig','open','a',-2.9,1.),('shine','open','a',-.9,.9),('laugh','open','a',-1.5,.7),
+SOUNDS=dict(knock=knock,rustle=rustle,rustle1=rustle1,grow=grow,growbig=growbig,shrink=shrink,laugh=laugh,giggle=giggle,shine=shine,flute=flute,sandal=sandal,chitter=chitter,cloth=cloth,swish=swish,flick=flick,wblock=wblock,himlaugh=himlaugh)
+SFX=[('rustle','open','a',-3.2,.35),('growbig','open','a',-2.9,.5),('shine','open','a',-.9,.7),('laugh','open','a',-1.5,.5),
 ('grow','open','a',1.6,.8),('grow','open','b',-1.2,.9),('thud','open','b',-.1,.8),
 ('thud','name','a',-.2,.9),('flute','name','a',.1,.9),('sandal','name','b',-2.6,.5),('shine','name','b',-.3,.6),
 ('tick','three','a',1.4,.6),('shrink','three','a',2.2,.9),('tick','three','a',3.2,.6),('puff','three','a',5.0,.8),('tick','three','a',6.0,.6),('grow','three','a',6.4,.8),('thud','three','b',-.2,1.),
 ('rustle','wind','a',.8,.7),('knock','wind','b',-1.5,.8),('rustle','wind','b',-1.9,.6),
 ('chitter','weasel','a',.5,.6),('chitter','weasel','a',3.0,.9),('grow','weasel','b',-1.9,.7),
 ('flute','late','a',-.2,.6),('sandal','late','a',.2,.8),('sandal','late','a',2.4,.5),
-('rustle','rustle','a',-.1,1.2),('knock','rustle','b',-.3,.9),('sting','rustle','b',-.7,.6),
+('rustle1','rustle','a',-.62,.95),('rustle','rustle','a',0,.32),('rustle1','rustle','b',-.1,.75),('knock','rustle','b',-.3,.9),('sting','rustle','b',-.7,.6),
 ('thud','monk','a',.2,.6),('shine','monk','b',-.6,1.),('heart','monk','b',-1.4,.6),
-('grow','up','a',-.2,1.),('growbig','up','a',1.9,1.1),('rustle','up','a',2.2,.7),('heart','up','b',-1.4,.8),('shine','up','b',-.4,.8),
+('grow','up','a',-.2,1.),('growbig','up','a',1.9,.6),('rustle','up','a',2.2,.25),('heart','up','b',-1.4,.8),('shine','up','b',-.4,.8),
 ('swish','hand','a',1.4,.9),('laugh','hand','a',-.1,.7),('sting','hand','b',-1.4,.9),('thud','hand','b',.0,.9),
 ('shrink','down',1,.25,1.),('shrink','down',2,.25,1.),('shrink','down',3,.25,1.),('shrink','down','b',-.5,1.1),('puff','down','b',-.1,.7),
 ('giggle','small','a',.9,.5),('himlaugh','small','a',3.0,.7),('sandal','small','b',-1.3,.8),
 ('shine','forgot','a',.1,.9),('giggle','forgot','b',-.3,.6),
 ('creak','bed','a',2.0,.3),('cloth','bed','a',.3,.7),('tick','bed','b',-.3,.4),
-('rustle','inside','a',.0,1.1),('sting','inside','b',-1.0,.8),('knock','inside','b',.2,.8),
+('rustle1','inside','a',-.62,.85),('rustle','inside','a',.2,.3),('rustle1','inside','b',-.05,.7),('sting','inside','b',-1.0,.8),('knock','inside','b',.2,.8),
 ('heart','beam','a',.2,.8),('creak','beam','a',1.4,.6),('shine','beam','a',2.6,.7),('giggle','beam','b',-.2,.6),
 ('heart','only','a',.3,.9),('sting','only','b',-1.3,.9),
-('growbig','grew','a',-.2,1.3),('creak','grew','a',.6,.9),('creak','grew','b',-.5,.9),('rustle','grew','b',-.9,.6),
+('growbig','grew','a',-.2,.75),('creak','grew','a',.6,.9),('creak','grew','b',-.5,.9),('rustle','grew','b',-.9,.6),
 ('heart','end','a',-.2,.8),('swish','end','a',1.9,1.1),('sting','end','b',-1.5,1.),('thud','end','b',-.1,1.3),('laugh','end','b',.6,1.),('flick','end','b',1.9,1.1),('shine','end','b',2.2,1.),('thud','end','b',3.3,1.2)]
 MUSIC=[('wind','weasel'),('small','small')]
+# The song. The tune does what the monster does: every phrase climbs higher than the one before, then it falls back to the ground.
+SONG=dict(root='A',scale='japan',bpm=136,folk='koto',drop='shamisen',perc='taiko',
+ hook ="1--1--2-4------- 2--2--3-5------- 3--3--4-6------- 5-4-3-2-1-------",bass ="1 2 3 4/1",
+ hook2="6---6-5-4---4-3- 4-------5-4-3-4- 5---5-4-3---3-2- 1-------1-2-1---",bass2="1 4 3 1",
+ plan=[('intro','full'),('open','groove'),('wind','folk'),('late','stop',dict(at=2.75)),        # "There was no wind.": the song stops dead
+  ('rustle','tense'),('up','full'),('down','hits'),('small','folk',dict(up=12,gain=.8)),('forgot','stop'),   # he is tiny, so is the tune
+  ('bed','box'),('inside','stop'),('beam','tense'),('grew','full',dict(up=2)),('end:b','stop',dict(at=1.87)),('end:b','last',dict(at=3.2))])
 SILENT=[('late','rustle'),('inside','beam')]

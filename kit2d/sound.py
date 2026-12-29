@@ -1,13 +1,24 @@
-"""sound.py EPISODE_DIR -> build/mix2d.wav, build/t2d.json"""
-import sys,re,json,importlib.util,numpy as np,soundfile as sf
-from scipy.signal import resample_poly,butter,sosfilt,fftconvolve
+"""sound.py EPISODE_DIR -> build/mix2d.wav (voice, effects and the song, finished loudness), build/t2d.json
+sound.py EPISODE_DIR stems   also writes build/voice.wav, build/song.wav, build/fx.wav to check the balance"""
+import sys,os,re,json,hashlib,importlib.util,numpy as np,soundfile as sf
+from scipy.signal import resample_poly,butter,sosfilt,fftconvolve,lfilter
+from scipy.ndimage import maximum_filter1d,minimum_filter1d
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import music
 from kokoro_onnx import Kokoro
 s=importlib.util.spec_from_file_location('st',sys.argv[1].rstrip('/')+'/story.py');E=importlib.util.module_from_spec(s);s.loader.exec_module(E)
-R=48000;k=Kokoro('build/k.onnx','build/voices.bin');t=E.INTRO;T=[];P=[];pt=E.PITCH
+R=48000;t=E.INTRO
+K=[]
+def tts(x,voice,speed):                            # spoken audio is kept in build/tts, so a second run only takes seconds
+    os.makedirs('build/tts',exist_ok=True);f='build/tts/%s.npy'%hashlib.md5(('%s|%s|%.4f'%(x,voice,speed)).encode()).hexdigest()
+    if not os.path.exists(f):
+        if not K:K.append(Kokoro('build/k.onnx','build/voices.bin'))
+        a,sr=K[0].create(x,voice=voice,speed=speed,lang='en-us');assert sr==24000;np.save(f,a)
+    return np.load(f)
+t=E.INTRO;T=[];P=[];pt=E.PITCH
 def speak(say,sp,o={}):                                # o: voice, pitch, rough (monster voice), gap (seconds between sentences) -> audio, sentence starts
     pt=o.get('pitch',E.PITCH);out=[];w=[];n=0
     for x in (re.findall(r'[^.?!]+[.?!]',say) if 'gap' in o else [say]):
-        a,sr=k.create(x.strip(),voice=o.get('voice',E.VOICE),speed=sp*1.08/pt,lang='en-us');j=np.where(abs(a)>.01)[0];a=a[max(0,j[0]-200):j[-1]+1500]
+        a=tts(x.strip(),o.get('voice',E.VOICE),sp*1.08/pt);j=np.where(abs(a)>.01)[0];a=a[max(0,j[0]-200):j[-1]+1500]
         a=resample_poly(a,200,int(round(100*pt)))
         if o.get('rough'):
             q=np.arange(len(a))/R;a=np.tanh(a*(.86+.14*np.sin(2*np.pi*31*q))*2)*.4        # light: heavier settings made words unintelligible
@@ -60,7 +71,8 @@ for n,l,e,o,g in E.SFX:                          # e: 'a' start, 'b' end, or a n
     x=F[n]()*g;i=max(0,int(((A[l]['a']+A[l].get('w',[0])[e] if isinstance(e,int) else A[l][e])+o)*R));x=x[:N-i];fx[i:i+len(x)]+=x*(.55 if 'whistle' in n else .9);wet[i:i+len(x)]+=x*(1. if 'far' in n else .45 if n in('whistle','bark','bones','bone','crack') else .12)
 q=tm(2.2);ir=r.standard_normal(len(q))*np.exp(-q*2.6);ir=sosfilt(butter(1,3500,fs=R,output='sos'),ir);ir/=np.sqrt((ir**2).sum());wet=fftconvolve(wet,ir)[:N]*.7
 # bed: drone, wind, crickets, plucked harp
-m=sum(np.sin(2*np.pi*49*f*tt+np.sin(tt*.4*i))*(.6+.4*np.sin(tt*.23*i)) for i,f in enumerate((1,1.06,1.5,2.01),1))*.022
+SONG_ON=getattr(E,'SONG',{}) is not None                   # SONG=None in story.py: no song, only the old harp
+m=sum(np.sin(2*np.pi*(music.ground(E) if SONG_ON else 49)*f*tt+np.sin(tt*.4*i))*(.6+.4*np.sin(tt*.23*i)) for i,f in enumerate((1,1.06,1.5,2.01),1))*.022
 amb=sosfilt(butter(2,[160,520],'band',fs=R,output='sos'),r.standard_normal(N))*(.5+.5*np.sin(tt*.6))*.045+np.sin(2*np.pi*4200*tt)*np.clip(np.sin(2*np.pi*31*tt),0,1)*(np.sin(2*np.pi*.9*tt)>.2)*.0045*getattr(E,'CRICKETS',1)
 gate=np.ones(N)
 for a,b in E.SILENT:gate[int((A[a]['a']-.2)*R):int((A[b]['a'])*R)]=0
@@ -72,11 +84,36 @@ def pluck(f,d=1.8):
         b=.4985*(b+np.roll(b,1));e=min(n,len(o)-j);o[j:j+e]=b[:e]
     return o*.16
 seq=[146.8,220,293.7,349.2,293.7,220,116.5,174.6,233.1,293.7,233.1,174.6,98,146.8,196,233.1,196,146.8,110,164.8,220,277.2,220,164.8]
-for a,b in E.MUSIC:
-    c=A[a]['a']-.1;n=0
-    while c<A[b]['b']:x=pluck(seq[n%len(seq)]);i=int(c*R);x=x[:N-i];hp[i:i+len(x)]+=x;c+=.3;n+=1
+if not SONG_ON:
+    for a,b in E.MUSIC:
+        c=A[a]['a']-.1;n=0
+        while c<A[b]['b']:x=pluck(seq[n%len(seq)]);i=int(c*R);x=x[:N-i];hp[i:i+len(x)]+=x;c+=.3;n+=1
 sp=np.convolve((abs(y)>.01).astype(float),np.ones(9600)/9600,'same').clip(0,.5)*2
-mix=y*1.45+(fx+wet)*(1-.35*sp)+(m+amb+hp*.55)*gate*(1-.35*sp)
-c=int(.5*R);mix[-c:]*=np.linspace(1,0,c);sf.write('build/mix2d.wav',np.tanh(mix*1.05)*.92,R);json.dump(dict(lines=T,dur=D),open('build/t2d.json','w'))
+voice=y*1.45;eff=(fx+wet)*(1-(.45 if SONG_ON else .35)*sp);bed=(m+amb+hp*.55)*gate*(1-.35*sp)
+def lufs(x):                                       # loudness as YouTube measures it (ITU-R BS.1770)
+    x=np.atleast_2d(x);k=lfilter([1,-2,1],[1,-1.99004745483398,.99007225036621],lfilter([1.53512485958697,-2.69169618940638,1.19839281085285],[1,-1.69065929318241,.73248077421585],x));e=np.cumsum(np.pad((k**2).sum(0)*(2/len(x)),(1,0)));w=int(.4*R);h=w//4
+    if len(e)<=w:return -99.
+    q=(e[w::h]-e[:-w:h][:len(e[w::h])])/w;f=lambda v:-.691+10*np.log10(v.mean()+1e-12) if len(v) else -99.;q=q[-.691+10*np.log10(q+1e-12)>-70];return f(q[-.691+10*np.log10(q+1e-12)>f(q)-10]) if len(q) else -99.
+stereo=lambda x:np.stack([x,x]);st=np.zeros((2,N))
+if SONG_ON:
+    beat,tune,PLAN=music.song(E,T,D);beat=beat[:,:N];tune=tune[:,:N]
+    # the song steps back whenever somebody speaks: down 60 ms before the first word, up again a quarter of a second after the last one
+    on=(np.sqrt(np.convolve(y**2,np.ones(960)/960,'same'))>.012).astype(float);a,b=int(.05*R),int(.24*R);duck=maximum_filter1d(on,a+b+1,origin=(b-a)//2);w=np.hanning(int(.14*R));duck=np.convolve(duck,w/w.sum(),'same').clip(0,1)
+    band=lambda x,lo,hi:sosfilt(butter(2,[lo,hi],'band',fs=R,output='sos'),x);say=duck>.95
+    st=(tune-band(tune,900,3800)*duck*.38)*(1-.64*duck)+beat*(1-.45*duck)
+    # and it is set by measuring: while he speaks, the voice stays this many dB above the song where speech lives (300-4000 Hz)
+    want=getattr(E,'SONG',None) or {};want=want.get('margin',10.);rms=lambda x:20*np.log10(np.sqrt(np.mean(x**2))+1e-9);v=rms(band(voice,300,4000)[say]);loud=[q for q in PLAN if q['mode'] in('full','groove')];mk=np.zeros(N,bool)
+    for q in loud:mk[int(q['t']*R):int(q['e']*R)]=1
+    mk&=say;g=10**((v-want-rms(band(st,300,4000)[:,mk]))/20) if mk.any() else 1.;st*=g;bed=bed*(1-.6*np.convolve(mk,np.ones(4800)/4800,'same'))
+    for q in PLAN:
+        a,b=int(q['t']*R),int(q['e']*R);z=say[a:b]
+        if b-a>R:print('SONG %6.2f-%6.2f %-7s loudness %5.1f  voice above song %s'%(q['t'],q['e'],q['mode'],lufs(st[:,a:b]),'%4.1f dB'%(rms(band(voice,300,4000)[a:b][z])-rms(band(st,300,4000)[:,a:b][:,z])) if (on[a:b]>0).mean()>.05 else '  -'))
+mix=stereo(voice+eff+bed)+st;c=int(.5*R);mix[:,-c:]*=np.linspace(1,0,c)
+# finished loudness: -13 LUFS, true peak below -2 dB (YouTube compresses it once more)
+for _ in range(3):
+    mix=mix*10**((-13-lufs(mix))/20);pk=abs(resample_poly(mix,4,1,axis=1)).max(0).reshape(-1,4).max(1);w=int(.006*R);k=minimum_filter1d(np.minimum(1,10**(-2.1/20)/np.maximum(pk,1e-9)),2*w+1);h=np.hanning(w);mix=mix*np.convolve(np.pad(k,w,'edge'),h/h.sum(),'same')[w:-w]
+sf.write('build/mix2d.wav',mix.T,R,subtype='PCM_24');json.dump(dict(lines=T,dur=D),open('build/t2d.json','w'))
+if 'stems' in sys.argv[2:]:
+    for n,x in (('voice',stereo(voice)),('song',st),('fx',stereo(eff+bed))):sf.write('build/%s.wav'%n,x.T,R)
 for x in T:print(x['a'],x['b'],x['id'],x['text'])
-print('LENGTH',round(D,1))
+print('LENGTH',round(D,1),'LOUDNESS',round(lufs(mix),1))
