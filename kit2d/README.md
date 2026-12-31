@@ -12,6 +12,7 @@ Engine (`engine.js`): canvas 1080x1920. `cam(x,y,zoom)` then `L(depth, fn)` for 
 Ready-made: `hero`, `dog`, `bone`, `card` (monster card), `paper` + `pman` (cut-paper legend), captions and film grain are automatic.
 `SHOTS[id]` = `{draw(g,u,t,l)}`: g seconds into the shot, u 0..1, t film time, l seconds since the line started. `SHOTS.intro` is the cold open.
 Every episode draws its own monster and places in its own `film.js`. Captions sit at y 1370-1540: keep faces and key objects above that.
+Lines with `gap` may have long sentences: captions follow the start of every sentence.
 `story.py` may add its own sounds: `SOUNDS={'name': lambda R,rng: array}`.
 A line may have a sixth value `dict(voice=, pitch=, rough=1, gap=seconds)` for a second voice such as the monster; `SAYS={'name': (text, dict)}` makes spoken sound effects; an SFX position can be a number (start of that sentence). `am_fenrir` at pitch .78 stays easy to understand, deeper `am_onyx` does not. Example: `episodes/2026-12-28-noon-kallikantzaros/`.
 
